@@ -12,6 +12,7 @@ const { noteApeLookup } = require('./lib/ape-traffic');
 const { renderApeRoute } = require('./lib/ape-page');
 const { APP_ROUTES, renderAppRoute, renderScanPage, renderScanError } = require('./lib/pages');
 const { loadMovers, renderMoversPage, coinSitemapXml } = require('./lib/movers');
+const { buildReceiptSitemap } = require('./lib/receipt-index');
 const { loadCoin, renderCoinPage } = require('./lib/coin');
 const { updatesPayload, renderUpdatesPage } = require('./lib/updates');
 const { handleAlertHttp, handleRun, handleUnsubscribe, renderAlertsPage } = require('./lib/alerts');
@@ -275,6 +276,15 @@ async function dispatch(req, res) {
   if (pathname === '/api/canon') {
     const canon = await loadCanon();
     sendJson(res, 200, { symbols: canon.symbols, names: canon.names, ids: Object.keys(canon.ids) }, 'public, max-age=300');
+    return;
+  }
+
+  if (pathname === '/sitemap-receipts.xml') {
+    const xml = await buildReceiptSitemap();
+    send(res, 200, xml, {
+      'Content-Type': 'application/xml; charset=utf-8',
+      'Cache-Control': 'public, max-age=300',
+    });
     return;
   }
 

@@ -19,15 +19,20 @@ Disallow: /go/
 Allow: /og/
 Allow: /
 
+# General crawlers may read /check and /check/{chain}/{address}. Whether a
+# grade URL is indexed is decided by that page's robots meta: every scored
+# check ran, the token has a real name and symbol, and pool liquidity is at
+# least $10,000. Thinner receipts stay noindex. /scan/ and /og/ stay blocked.
 User-agent: *
 Disallow: /api/
 Disallow: /go/
-Disallow: /check/
 Disallow: /scan/
 Disallow: /og/
 Allow: /check$
+Allow: /check/
 Allow: /coin/
 Allow: /
 
 Sitemap: https://www.ciphersignal.xyz/sitemap.xml
 Sitemap: https://www.ciphersignal.xyz/sitemap-coins.xml
+Sitemap: https://www.ciphersignal.xyz/sitemap-receipts.xml

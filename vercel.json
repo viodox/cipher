@@ -29,6 +29,7 @@
     { "source": "/check/:chain/:address", "destination": "/api/site?page=ape&chain=:chain&address=:address" },
     { "source": "/coin/:id", "destination": "/api/site?page=coin&id=:id" },
     { "source": "/sitemap-coins.xml", "destination": "/api/site?page=sitemap" },
+    { "source": "/sitemap-receipts.xml", "destination": "/api/site?page=sitemap-receipts" },
     { "source": "/api/updates", "destination": "/api/site?page=updates-json" },
     { "source": "/api/movers", "destination": "/api/site?page=movers-json" },
     { "source": "/api/canon", "destination": "/api/site?page=canon" },
