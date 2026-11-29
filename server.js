@@ -114,6 +114,8 @@ async function dispatch(req, res) {
       updatedAt: data.updatedAt,
       note: data.note,
       universe: data.universe,
+      stale: !!data.stale,
+      quoteDropped: data.quoteDropped || 0,
       gainers: data.gainers,
       losers: data.losers,
       volumeSpikes: data.volumeSpikes,
