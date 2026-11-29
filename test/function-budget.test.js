@@ -82,6 +82,7 @@ test('public urls rewrite onto the four functions', () => {
   assert.equal(dest('/badge/eth/0x6982508145454ce325ddbe47a25d4ec3d2311933.svg'), '/api/site?page=badge-svg&chain=eth&address=0x6982508145454ce325ddbe47a25d4ec3d2311933');
   assert.equal(dest('/api/v1'), '/api/site?page=grade-docs');
   assert.equal(dest('/api/v1/grade/eth/0x6982508145454ce325ddbe47a25d4ec3d2311933'), '/api/scan?mode=grade-api&chain=eth&address=0x6982508145454ce325ddbe47a25d4ec3d2311933');
+  assert.equal(dest('/api/telegram'), '/api/scan?mode=telegram');
   assert.equal(dest('/embed/grade/eth/0x6982508145454ce325ddbe47a25d4ec3d2311933'), '/api/site?page=grade-embed&chain=eth&address=0x6982508145454ce325ddbe47a25d4ec3d2311933');
   assert.equal(dest('/hall'), '/api/site?page=hall');
   assert.equal(dest('/shame'), '/api/site?page=shame');

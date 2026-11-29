@@ -70,6 +70,9 @@ Still four serverless functions: `api/alerts.js`, `api/coingecko.js`, `api/scan.
 | Variable | Required | Purpose |
 | --- | --- | --- |
 | `GRADE_API_REFRESH_SECRET` | No | Header `x-grade-refresh-secret` for a refresh from the Telegram bot or another server. Without it, refresh is same-origin only. |
+| `TELEGRAM_BOT_TOKEN` | For the bot | BotFather token. The webhook returns 503 and the rest of the site keeps running when this is missing. Never put it in a URL or a git file. |
+| `TELEGRAM_WEBHOOK_SECRET` | For the bot | Checked against `X-Telegram-Bot-Api-Secret-Token` on `POST /api/telegram`, and against `x-telegram-setup-secret` on `POST /api/scan?mode=telegram-setup`. |
+| `TELEGRAM_BOT_USERNAME` | No | Public username without `@`. Used for @mentions and the /tools link. The webhook still runs without it. |
 
 ### Forced Coin of the Day
 

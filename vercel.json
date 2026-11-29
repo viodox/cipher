@@ -30,6 +30,7 @@
     { "source": "/badge", "destination": "/api/site?page=badge" },
     { "source": "/embed/grade/:chain/:address", "destination": "/api/site?page=grade-embed&chain=:chain&address=:address" },
     { "source": "/api/v1/grade/:chain/:address", "destination": "/api/scan?mode=grade-api&chain=:chain&address=:address" },
+    { "source": "/api/telegram", "destination": "/api/scan?mode=telegram" },
     { "source": "/api/v1", "destination": "/api/site?page=grade-docs" },
     { "source": "/hall", "destination": "/api/site?page=hall" },
     { "source": "/shame", "destination": "/api/site?page=shame" },

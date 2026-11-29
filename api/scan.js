@@ -14,6 +14,7 @@ const { loadMovers } = require('../lib/movers');
 const { loadCoin } = require('../lib/coin');
 const { decide, sendDenied, runWithTraffic } = require('../lib/traffic');
 const { handleGradeApi } = require('../lib/grade-api');
+const { handleTelegram, handleTelegramSetup } = require('../lib/telegram');
 
 function scanKind(mode) {
   if (mode === 'og') return 'og';
@@ -159,6 +160,8 @@ async function dispatch(req, res) {
 module.exports = async function handler(req, res) {
   const mode = String((req.query && req.query.mode) || 'scan');
   if (mode === 'grade-api') return handleGradeApi(req, res);
+  if (mode === 'telegram') return handleTelegram(req, res);
+  if (mode === 'telegram-setup') return handleTelegramSetup(req, res);
   const decision = await decide(req, scanKind(mode));
   if (decision.deny) return sendDenied(res);
   return runWithTraffic(decision, () => dispatch(req, res));
