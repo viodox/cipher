@@ -515,6 +515,57 @@ describe('telegram grade bot', { concurrency: 1 }, () => {
     assert.equal(fetches.some((href) => href.includes('gopluslabs.io')), false);
   });
 
+  test('DexScreener with no pairs uses GeckoTerminal, and a split stays on the buttons', async () => {
+    const addr = '0xede6a93741f2466decfd709158e235fbfaf001a1';
+    const lucia = {
+      token_name: 'Lucia',
+      token_symbol: 'LUCIA',
+      is_honeypot: '0',
+      cannot_sell_all: '0',
+      is_mintable: '0',
+      owner_address: '0x0000000000000000000000000000000000000000',
+      buy_tax: '0',
+      sell_tax: '0',
+      holders: [{ percent: '0.2' }],
+      lp_holders: [{ address: '0x000000000000000000000000000000000000dead', percent: '0.6', is_locked: '1' }],
+    };
+    let split = false;
+    global.fetch = async (url) => {
+      const href = String(url);
+      fetches.push(href);
+      const json = (status, payload) => ({ ok: status >= 200 && status < 300, status, text: async () => JSON.stringify(payload) });
+      if (href.includes('dexscreener.com')) return json(200, { pairs: [] });
+      if (href.includes('/pools')) return json(200, { data: [] });
+      if (href.includes('/networks/eth/tokens/')) {
+        return json(200, { data: { attributes: { address: addr, symbol: 'LUCIA', name: 'Lucia', total_reserve_in_usd: split ? '100' : '97' } } });
+      }
+      if (split && href.includes('/networks/base/tokens/')) {
+        return json(200, { data: { attributes: { address: addr, symbol: 'LUCIA', name: 'Lucia', total_reserve_in_usd: '90' } } });
+      }
+      if (href.includes('geckoterminal.com')) return json(404, {});
+      if (href.includes('gopluslabs.io')) return json(200, { code: 1, result: { [addr]: lucia } });
+      return json(404, {});
+    };
+    const graded = await post(dm('/grade ' + addr));
+    assert.equal(graded.statusCode, 200);
+    assert.equal(calls.some((row) => /Which chain/.test(row.payload.text || '')), false);
+    const photo = calls.find((row) => row.method === 'sendPhoto');
+    assert.match(photo.payload.caption, /Detected on Ethereum/);
+    assert.match(photo.payload.caption, /Not financial advice/);
+    assert.notEqual(photo.payload.caption.match(/<b>([^<]+)<\/b>/)[1], 'A+');
+
+    resetChainDetectMemory();
+    resetApeMemory();
+    resetFreshBudget();
+    calls.length = 0;
+    fetches.length = 0;
+    split = true;
+    const ambiguous = await post(dm(addr));
+    assert.equal(ambiguous.statusCode, 200);
+    assert.match(calls[0].payload.text, /Which chain/);
+    assert.equal(calls.some((row) => row.method === 'sendPhoto'), false);
+  });
+
   test('a failed card falls back to the text receipt, and Grade another asks for a paste', async () => {
     setTelegramTransport(async (method, payload) => {
       calls.push({ method, payload });
