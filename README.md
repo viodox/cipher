@@ -38,6 +38,7 @@ Redeploy this repo on the existing Vercel project (the one already attached to `
 | `RESEND_API_KEY` and `RESEND_FROM` | To turn alerts on | Free [Resend](https://resend.com) API key, and the from address on a domain you verified there (for example `CIPHER <alerts@ciphersignal.xyz>`). |
 | `CRON_SECRET` | To run checks | Long random string. Vercel Cron sends it as `Authorization: Bearer`. The same header is what cron-job.org must send. |
 | `ALERTS_ADMIN_TOKEN` | Optional | `GET /api/alerts` with `Authorization: Bearer <token>` exports rows. Without it that URL does not list emails. |
+| `INDEXNOW_KEY` | To ping Bing | The hex key in the committed file `indexnow-key.txt` (site root, no extra characters). IndexNow reads that file at `https://www.ciphersignal.xyz/indexnow-key.txt`. The grade response does not wait on the ping, and a missing or different value skips it. |
 
 ### Price alerts — exact setup
 
@@ -124,6 +125,16 @@ A browser navigation is not counted until the page script runs, so a cached HTML
 | `flip:v1:{chain}:{address}` | string | First snapshot and latest snapshot. No expiry. Dropped when the token index trims it. |
 | `flip:v1:tokens` | sorted set | Score is the snapshot time. Capped at 200. Older token rows are deleted. |
 | `flip:v1:log` | list | Grade-change events, newest first. Capped at 80. |
+
+### Search indexing
+
+Grade pages (`/check/{chain}/{address}`) stay `noindex` unless the receipt is complete and useful:
+
+- every scored check ran (no Unverified line)
+- the token has a real name and symbol, not "Unknown token" and not a shortened address
+- pool liquidity is at least $10,000 (the same floor the receipt uses for a real pool)
+
+`/scan/` and `/og/` stay disallowed for general crawlers. Share-card bots can still read `/og/`. Qualifying grade URLs are listed in `sitemap-receipts.xml` (newest 300). That file is named from `robots.txt` next to `sitemap.xml` and `sitemap-coins.xml`. There is no sitemap index. A new qualifying receipt, or a later letter change on one that still qualifies, pings IndexNow when `INDEXNOW_KEY` matches `indexnow-key.txt`. Incomplete receipts, thin pools, and raw scan pages are not submitted.
 
 ### CoinGecko call budget
 

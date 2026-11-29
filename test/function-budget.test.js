@@ -87,6 +87,7 @@ test('public urls rewrite onto the four functions', () => {
   assert.equal(dest('/og/check/sol/J1D3X8znX4AzUPMHVWyBLNHqBBqWDPN5jX4KwK3Qpump.png'), '/api/scan?mode=og&kind=ape&chain=sol&address=J1D3X8znX4AzUPMHVWyBLNHqBBqWDPN5jX4KwK3Qpump');
   assert.equal(dest('/og/flips.png'), '/api/scan?mode=og&kind=flips');
   assert.equal(dest('/sitemap-coins.xml'), '/api/site?page=sitemap');
+  assert.equal(dest('/sitemap-receipts.xml'), '/api/site?page=sitemap-receipts');
   assert.equal(dest('/api/coingecko/search/trending').startsWith('/api/coingecko?path='), true);
 });
 

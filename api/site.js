@@ -17,6 +17,7 @@ const { renderFlipsPage } = require('../lib/flips');
 const { renderDigestPage } = require('../lib/digest');
 const { emailConfigured, storageMode } = require('../lib/alerts-ready');
 const { decide, sendDenied, runWithTraffic } = require('../lib/traffic');
+const { buildReceiptSitemap } = require('../lib/receipt-index');
 
 const APP_PAGES = new Set(['ai-decrypt', 'profile', 'cipherpot', 'on-chain-stocks', 'rug-radar']);
 
@@ -136,6 +137,14 @@ async function dispatch(req, res) {
       names: canon.names,
       ids: Object.keys(canon.ids),
     });
+    return;
+  }
+
+  if (page === 'sitemap-receipts') {
+    const xml = await buildReceiptSitemap();
+    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
+    res.status(200).send(xml);
     return;
   }
 
