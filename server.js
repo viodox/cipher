@@ -27,6 +27,7 @@ const { renderTodayPage, loadGradeOfDay } = require('./lib/today');
 const { renderBadge, renderBadgePage } = require('./lib/badge');
 const { renderToolsPage } = require('./lib/tools');
 const { handleGradeApi, renderGradeEmbed, renderGradeDocs } = require('./lib/grade-api');
+const { handleTelegram, handleTelegramSetup } = require('./lib/telegram');
 const { renderDigestPage, createDigestSignup, digestInputFromRequest, unsubscribeDigest } = require('./lib/digest');
 const { handleWatchPost, handleWatchConfirm, handleWatchUnsubscribe } = require('./lib/grade-watch');
 const { emailConfigured, storageMode } = require('./lib/alerts-ready');
@@ -64,6 +65,32 @@ function queryOf(url) {
   const params = {};
   url.searchParams.forEach((value, key) => { params[key] = value; });
   return params;
+}
+
+function adaptRes(res) {
+  const headers = {};
+  return {
+    statusCode: 200,
+    setHeader(name, value) { headers[name] = value; },
+    status(code) { this.statusCode = code; return this; },
+    json(body) {
+      send(res, this.statusCode || 200, JSON.stringify(body), Object.assign({
+        'Content-Type': 'application/json; charset=utf-8',
+      }, headers));
+    },
+    send(body) { send(res, this.statusCode || 200, body, headers); },
+    end() { send(res, this.statusCode || 204, '', headers); },
+  };
+}
+
+async function readJson(req) {
+  if (req.body && typeof req.body === 'object') return req.body;
+  if (!req || typeof req[Symbol.asyncIterator] !== 'function') return {};
+  const chunks = [];
+  for await (const chunk of req) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+  if (!chunks.length) return {};
+  try { return JSON.parse(Buffer.concat(chunks).toString('utf8')); }
+  catch (err) { return {}; }
 }
 
 async function dispatch(req, res) {
@@ -254,6 +281,16 @@ async function dispatch(req, res) {
       return;
     }
     send(res, result.status || 200, result.html, result.headers);
+    return;
+  }
+
+  if (pathname === '/api/telegram' || (pathname === '/api/scan' && (url.searchParams.get('mode') === 'telegram' || url.searchParams.get('mode') === 'telegram-setup'))) {
+    const body = await readJson(req);
+    const query = queryOf(url);
+    const adapted = adaptRes(res);
+    const mode = url.searchParams.get('mode');
+    const handler = pathname === '/api/telegram' || mode === 'telegram' ? handleTelegram : handleTelegramSetup;
+    await handler({ method: req.method, url: req.url, headers: req.headers, query, body }, adapted);
     return;
   }
 
