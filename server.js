@@ -6,7 +6,7 @@ const path = require('path');
 const { proxyCoinGecko } = require('./lib/coingecko');
 const { scanToken } = require('./lib/security');
 const { getRadar } = require('./lib/radar');
-const { renderCard, renderMoversCard, renderCoinCard, renderApeCard, renderSmartMoneyCard, renderFortuneCard } = require('./lib/og');
+const { renderCard, renderMoversCard, renderCoinCard, renderApeCard, renderSmartMoneyCard, renderFortuneCard, renderFlipsCard } = require('./lib/og');
 const { checkToken, listRecent, loadRasterLogo } = require('./lib/ape');
 const { noteApeLookup } = require('./lib/ape-traffic');
 const { renderApeRoute } = require('./lib/ape-page');
@@ -21,6 +21,7 @@ const { loadSmartMoney, renderSmartMoneyPage } = require('./lib/smart-money');
 const { loadFortune, loadFortuneBounded, renderFortunePage, cookieReveals, fortuneCardModel, fortuneOgCacheControl } = require('./lib/fortune');
 const { loadGradedBoard } = require('./lib/board');
 const { renderComparePage } = require('./lib/compare');
+const { renderFlipsPage, listFlips } = require('./lib/flips');
 const { renderDigestPage, createDigestSignup, digestInputFromRequest, unsubscribeDigest } = require('./lib/digest');
 const { emailConfigured, storageMode } = require('./lib/alerts-ready');
 const { decide, sendDenied, runWithTraffic, kindFromPath } = require('./lib/traffic');
@@ -174,6 +175,15 @@ async function dispatch(req, res) {
       revealed: cookieReveals(req.headers && req.headers.cookie, model),
       query: queryOf(url),
     });
+    send(res, result.status || 200, result.html, {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': result.cacheControl || 'no-store',
+    });
+    return;
+  }
+
+  if (pathname === '/flips') {
+    const result = await renderFlipsPage(queryOf(url));
     send(res, result.status || 200, result.html, {
       'Content-Type': 'text/html; charset=utf-8',
       'Cache-Control': result.cacheControl || 'no-store',
@@ -365,6 +375,14 @@ async function dispatch(req, res) {
     const query = queryOf(url);
     const png = renderFortuneCard(fortuneCardModel(model, query));
     send(res, 200, png, { 'Content-Type': 'image/png', 'Cache-Control': fortuneOgCacheControl(query) });
+    return;
+  }
+
+  if (pathname === '/og/flips.png' || (pathname === '/api/og' && url.searchParams.get('kind') === 'flips')) {
+    let rows = [];
+    try { rows = await listFlips(); } catch (err) { rows = []; }
+    const png = renderFlipsCard(rows);
+    send(res, 200, png, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=300' });
     return;
   }
 

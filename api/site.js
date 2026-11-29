@@ -13,6 +13,7 @@ const { loadSmartMoney, renderSmartMoneyPage } = require('../lib/smart-money');
 const { loadFortuneBounded, renderFortunePage, cookieReveals } = require('../lib/fortune');
 const { loadGradedBoard } = require('../lib/board');
 const { renderComparePage } = require('../lib/compare');
+const { renderFlipsPage } = require('../lib/flips');
 const { renderDigestPage } = require('../lib/digest');
 const { emailConfigured, storageMode } = require('../lib/alerts-ready');
 const { decide, sendDenied, runWithTraffic } = require('../lib/traffic');
@@ -78,6 +79,12 @@ async function dispatch(req, res) {
 
   if (page === 'compare') {
     const result = await renderComparePage(req.query || {});
+    sendHtml(res, result.status, result.html, result.cacheControl);
+    return;
+  }
+
+  if (page === 'flips') {
+    const result = await renderFlipsPage(req.query || {});
     sendHtml(res, result.status, result.html, result.cacheControl);
     return;
   }

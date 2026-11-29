@@ -3,7 +3,8 @@
 const { scanToken } = require('../lib/security');
 const { renderScanPage, renderScanError } = require('../lib/pages');
 const { getRadar } = require('../lib/radar');
-const { renderCard, renderMoversCard, renderCoinCard, renderApeCard, renderSmartMoneyCard, renderFortuneCard } = require('../lib/og');
+const { renderCard, renderMoversCard, renderCoinCard, renderApeCard, renderSmartMoneyCard, renderFortuneCard, renderFlipsCard } = require('../lib/og');
+const { listFlips } = require('../lib/flips');
 const { loadSmartMoney } = require('../lib/smart-money');
 const { loadFortune, fortuneCardModel, fortuneOgCacheControl } = require('../lib/fortune');
 const { checkToken, listRecent, loadRasterLogo } = require('../lib/ape');
@@ -72,6 +73,16 @@ async function dispatch(req, res) {
       try { feed = await loadSmartMoney({ fill: 0, refresh: false }); }
       catch (err) { feed = { buys: [] }; }
       const png = renderSmartMoneyCard(feed);
+      res.setHeader('Content-Type', 'image/png');
+      res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
+      res.status(200).send(png);
+      return;
+    }
+    if (kind === 'flips') {
+      let rows = [];
+      try { rows = await listFlips(); }
+      catch (err) { rows = []; }
+      const png = renderFlipsCard(rows);
       res.setHeader('Content-Type', 'image/png');
       res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
       res.status(200).send(png);

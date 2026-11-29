@@ -23,6 +23,7 @@
     { "source": "/updates", "destination": "/api/site?page=updates" },
     { "source": "/alerts", "destination": "/api/site?page=alerts" },
     { "source": "/check", "destination": "/api/site?page=check" },
+    { "source": "/flips", "destination": "/api/site?page=flips" },
     { "source": "/hall", "destination": "/api/site?page=hall" },
     { "source": "/shame", "destination": "/api/site?page=shame" },
     { "source": "/check/:chain/:address", "destination": "/api/site?page=ape&chain=:chain&address=:address" },
@@ -41,6 +42,7 @@
     { "source": "/og/movers.png", "destination": "/api/scan?mode=og&kind=movers" },
     { "source": "/og/coin/:id.png", "destination": "/api/scan?mode=og&kind=coin&id=:id" },
     { "source": "/og/check/:chain/:address.png", "destination": "/api/scan?mode=og&kind=ape&chain=:chain&address=:address" },
+    { "source": "/og/flips.png", "destination": "/api/scan?mode=og&kind=flips" },
     { "source": "/api/alerts/run", "destination": "/api/alerts?action=run" },
     { "source": "/api/alerts/unsubscribe", "destination": "/api/alerts?action=unsubscribe" },
     { "source": "/api/coingecko/:path+", "destination": "/api/coingecko" }
