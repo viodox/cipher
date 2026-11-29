@@ -74,6 +74,8 @@ Still four serverless functions: `api/alerts.js`, `api/coingecko.js`, `api/scan.
 | `TELEGRAM_WEBHOOK_SECRET` | For the bot | Checked against `X-Telegram-Bot-Api-Secret-Token` on `POST /api/telegram`, and against `x-telegram-setup-secret` on `POST /api/scan?mode=telegram-setup`. |
 | `TELEGRAM_BOT_USERNAME` | No | Public username without `@`. Used for @mentions and the /tools link. The webhook still runs without it. |
 
+`/grade eth 0x…` (chain word on either side) skips the chain question. A bare `0x` address is looked up once on DexScreener and graded when one supported chain has the pairs, or at least five times the next chain’s liquidity. The decision is cached for ten minutes under `tg:chaindetect:`. The chain buttons show only when that lookup is ambiguous, empty, or down. The grade reply is the official `/og/check/…png` card. If Telegram cannot take the photo, the bot sends the text receipt instead. A fresh grade still uses the shared hourly budget.
+
 ### Forced Coin of the Day
 
 Paid days are a checked-in file or env vars. No new serverless function. Leads come from the homepage form (`#advertise`, Formspree `https://formspree.io/f/xzdjaele`). There is no card checkout.
