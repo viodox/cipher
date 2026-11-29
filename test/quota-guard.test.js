@@ -400,7 +400,7 @@ describe('coingecko quota guard', { concurrency: 1 }, () => {
     assert.match(missing.cacheControl, /no-store/);
   });
 
-  test('robots lets share-card bots read /og/ and blocks everyone else from check, scan, and og', () => {
+  test('robots lets share-card bots read /og/ and blocks everyone else from scan and og', () => {
     const robots = fs.readFileSync(path.join(ROOT, 'robots.txt'), 'utf8');
     const groups = robotGroups(robots);
     const social = groups.find((group) => group.agents.includes('twitterbot'));
@@ -412,11 +412,16 @@ describe('coingecko quota guard', { concurrency: 1 }, () => {
     assert.equal(social.rules.some((rule) => rule.key === 'disallow' && rule.value.startsWith('/og')), false);
     const star = groups.find((group) => group.agents.length === 1 && group.agents[0] === '*');
     assert.ok(star);
-    for (const pathName of ['/api/', '/go/', '/check/', '/scan/', '/og/']) {
+    for (const pathName of ['/api/', '/go/', '/scan/', '/og/']) {
       assert.ok(star.rules.some((rule) => rule.key === 'disallow' && rule.value === pathName), pathName);
     }
+    assert.equal(star.rules.some((rule) => rule.key === 'disallow' && rule.value === '/check/'), false);
+    assert.ok(star.rules.some((rule) => rule.key === 'allow' && rule.value === '/check/'));
+    assert.ok(star.rules.some((rule) => rule.key === 'allow' && rule.value === '/check$'));
     assert.match(robots, /Sitemap: https:\/\/www\.ciphersignal\.xyz\/sitemap\.xml/);
     assert.match(robots, /Sitemap: https:\/\/www\.ciphersignal\.xyz\/sitemap-coins\.xml/);
+    assert.match(robots, /Sitemap: https:\/\/www\.ciphersignal\.xyz\/sitemap-receipts\.xml/);
+    assert.equal(/user-agent:\s*(googlebot|bingbot|google-inspectiontool)/i.test(robots), false);
   });
 
   test('ape check skips coingecko when name and price are already known and still renders when it is down', async () => {
@@ -447,7 +452,8 @@ describe('coingecko quota guard', { concurrency: 1 }, () => {
     assert.equal(cgCalls[1].includes('x_cg_demo_api_key'), false);
     const page = await renderApeRoute('ape', { chain: 'eth', address: PEPE });
     assert.equal(page.status, 200);
-    assert.match(page.html, /noindex, nofollow/);
+    assert.match(page.html, /<meta name="robots" content="index, follow">/);
+    assert.equal(page.html.includes('noindex'), false);
     assert.match(page.html, /PEPE/);
   });
 

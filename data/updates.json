@@ -1,6 +1,13 @@
 {
   "updates": [
     {
+      "id": "grade-of-the-day",
+      "date": "2026-11-29",
+      "title": "Grade of the Day, badge, and bookmarklet",
+      "summary": "Grade of the Day locks one cached complete Ape Check for the Eastern Time day. The grade badge is an SVG of a cached letter, and it says not graded yet when the contract is not cached. Tools adds a bookmarklet and a /check?q= link for a DexScreener or explorer URL. Not financial advice.",
+      "href": "/today"
+    },
+    {
       "id": "grade-flips",
       "date": "2026-11-29",
       "title": "Grade flips",

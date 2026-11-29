@@ -14,9 +14,13 @@ const { loadFortuneBounded, renderFortunePage, cookieReveals } = require('../lib
 const { loadGradedBoard } = require('../lib/board');
 const { renderComparePage } = require('../lib/compare');
 const { renderFlipsPage } = require('../lib/flips');
+const { renderTodayPage } = require('../lib/today');
+const { renderBadge, renderBadgePage } = require('../lib/badge');
+const { renderToolsPage } = require('../lib/tools');
 const { renderDigestPage } = require('../lib/digest');
 const { emailConfigured, storageMode } = require('../lib/alerts-ready');
 const { decide, sendDenied, runWithTraffic } = require('../lib/traffic');
+const { buildReceiptSitemap } = require('../lib/receipt-index');
 
 const APP_PAGES = new Set(['ai-decrypt', 'profile', 'cipherpot', 'on-chain-stocks', 'rug-radar']);
 
@@ -89,6 +93,34 @@ async function dispatch(req, res) {
     return;
   }
 
+  if (page === 'today') {
+    const result = await renderTodayPage();
+    sendHtml(res, result.status, result.html, result.cacheControl);
+    return;
+  }
+
+  if (page === 'tools') {
+    const result = renderToolsPage();
+    sendHtml(res, result.status, result.html, result.cacheControl);
+    return;
+  }
+
+  if (page === 'badge') {
+    const result = renderBadgePage();
+    sendHtml(res, result.status, result.html, result.cacheControl);
+    return;
+  }
+
+  if (page === 'badge-svg') {
+    const result = await renderBadge(req.query && req.query.chain, req.query && req.query.address);
+    res.setHeader('Content-Type', 'image/svg+xml; charset=utf-8');
+    res.setHeader('Cache-Control', result.cacheControl);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Robots-Tag', 'noindex');
+    res.status(result.status || 200).send(result.svg);
+    return;
+  }
+
   if (page === 'digest') {
     const result = renderDigestPage({ email: emailConfigured(), storage: storageMode() });
     sendHtml(res, result.status, result.html, result.cacheControl);
@@ -136,6 +168,14 @@ async function dispatch(req, res) {
       names: canon.names,
       ids: Object.keys(canon.ids),
     });
+    return;
+  }
+
+  if (page === 'sitemap-receipts') {
+    const xml = await buildReceiptSitemap();
+    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
+    res.status(200).send(xml);
     return;
   }
 

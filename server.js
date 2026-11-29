@@ -6,12 +6,13 @@ const path = require('path');
 const { proxyCoinGecko } = require('./lib/coingecko');
 const { scanToken } = require('./lib/security');
 const { getRadar } = require('./lib/radar');
-const { renderCard, renderMoversCard, renderCoinCard, renderApeCard, renderSmartMoneyCard, renderFortuneCard, renderFlipsCard } = require('./lib/og');
+const { renderCard, renderMoversCard, renderCoinCard, renderApeCard, renderSmartMoneyCard, renderFortuneCard, renderFlipsCard, renderTodayCard } = require('./lib/og');
 const { checkToken, listRecent, loadRasterLogo } = require('./lib/ape');
 const { noteApeLookup } = require('./lib/ape-traffic');
 const { renderApeRoute } = require('./lib/ape-page');
 const { APP_ROUTES, renderAppRoute, renderScanPage, renderScanError } = require('./lib/pages');
 const { loadMovers, renderMoversPage, coinSitemapXml } = require('./lib/movers');
+const { buildReceiptSitemap } = require('./lib/receipt-index');
 const { loadCoin, renderCoinPage } = require('./lib/coin');
 const { updatesPayload, renderUpdatesPage } = require('./lib/updates');
 const { handleAlertHttp, handleRun, handleUnsubscribe, renderAlertsPage } = require('./lib/alerts');
@@ -22,6 +23,9 @@ const { loadFortune, loadFortuneBounded, renderFortunePage, cookieReveals, fortu
 const { loadGradedBoard } = require('./lib/board');
 const { renderComparePage } = require('./lib/compare');
 const { renderFlipsPage, listFlips } = require('./lib/flips');
+const { renderTodayPage, loadGradeOfDay } = require('./lib/today');
+const { renderBadge, renderBadgePage } = require('./lib/badge');
+const { renderToolsPage } = require('./lib/tools');
 const { renderDigestPage, createDigestSignup, digestInputFromRequest, unsubscribeDigest } = require('./lib/digest');
 const { handleWatchPost, handleWatchConfirm, handleWatchUnsubscribe } = require('./lib/grade-watch');
 const { emailConfigured, storageMode } = require('./lib/alerts-ready');
@@ -194,6 +198,44 @@ async function dispatch(req, res) {
     return;
   }
 
+  if (pathname === '/today') {
+    const result = await renderTodayPage();
+    send(res, result.status || 200, result.html, {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': result.cacheControl || 'no-store',
+    });
+    return;
+  }
+
+  if (pathname === '/tools') {
+    const result = renderToolsPage();
+    send(res, result.status || 200, result.html, {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': result.cacheControl || 'no-store',
+    });
+    return;
+  }
+
+  if (pathname === '/badge') {
+    const result = renderBadgePage();
+    send(res, result.status || 200, result.html, {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': result.cacheControl || 'no-store',
+    });
+    return;
+  }
+
+  const badgeMatch = pathname.match(/^\/badge\/([a-zA-Z0-9]+)\/([^/]+)\.svg$/);
+  if (badgeMatch) {
+    const result = await renderBadge(badgeMatch[1], badgeMatch[2]);
+    send(res, result.status || 200, result.svg, {
+      'Content-Type': 'image/svg+xml; charset=utf-8',
+      'Cache-Control': result.cacheControl || 'public, max-age=120',
+      'X-Robots-Tag': 'noindex',
+    });
+    return;
+  }
+
   if (pathname === '/compare') {
     const result = await renderComparePage(queryOf(url));
     send(res, result.status || 200, result.html, {
@@ -305,6 +347,15 @@ async function dispatch(req, res) {
     return;
   }
 
+  if (pathname === '/sitemap-receipts.xml') {
+    const xml = await buildReceiptSitemap();
+    send(res, 200, xml, {
+      'Content-Type': 'application/xml; charset=utf-8',
+      'Cache-Control': 'public, max-age=300',
+    });
+    return;
+  }
+
   if (pathname === '/sitemap-coins.xml') {
     const data = await loadMovers();
     const xml = coinSitemapXml(data);
@@ -412,6 +463,17 @@ async function dispatch(req, res) {
     try { rows = await listFlips(); } catch (err) { rows = []; }
     const png = renderFlipsCard(rows);
     send(res, 200, png, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=300' });
+    return;
+  }
+
+  if (pathname === '/og/today.png' || (pathname === '/api/og' && url.searchParams.get('kind') === 'today')) {
+    let model = { pick: null, date: '', empty: true };
+    try { model = await loadGradeOfDay(); } catch (err) { model = { pick: null, date: '', empty: true }; }
+    const png = renderTodayCard(model);
+    send(res, 200, png, {
+      'Content-Type': 'image/png',
+      'Cache-Control': model && model.pick ? 'public, max-age=300, s-maxage=3600' : 'public, max-age=60',
+    });
     return;
   }
 
