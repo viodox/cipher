@@ -17,6 +17,7 @@ const { renderFlipsPage } = require('../lib/flips');
 const { renderTodayPage } = require('../lib/today');
 const { renderBadge, renderBadgePage } = require('../lib/badge');
 const { renderToolsPage } = require('../lib/tools');
+const { renderGradeEmbed, renderGradeDocs } = require('../lib/grade-api');
 const { renderDigestPage } = require('../lib/digest');
 const { emailConfigured, storageMode } = require('../lib/alerts-ready');
 const { decide, sendDenied, runWithTraffic } = require('../lib/traffic');
@@ -118,6 +119,20 @@ async function dispatch(req, res) {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('X-Robots-Tag', 'noindex');
     res.status(result.status || 200).send(result.svg);
+    return;
+  }
+
+  if (page === 'grade-embed') {
+    const result = await renderGradeEmbed(req);
+    if (result.deny) return sendDenied(res);
+    Object.keys(result.headers || {}).forEach((name) => res.setHeader(name, result.headers[name]));
+    res.status(result.status || 200).send(result.html);
+    return;
+  }
+
+  if (page === 'grade-docs') {
+    const result = renderGradeDocs();
+    sendHtml(res, result.status, result.html, result.cacheControl);
     return;
   }
 
