@@ -76,6 +76,10 @@ test('public urls rewrite onto the four functions', () => {
   assert.equal(dest('/og/cipher-fortune.png'), '/api/scan?mode=og&kind=fortune');
   assert.equal(dest('/check'), '/api/site?page=check');
   assert.equal(dest('/flips'), '/api/site?page=flips');
+  assert.equal(dest('/today'), '/api/site?page=today');
+  assert.equal(dest('/tools'), '/api/site?page=tools');
+  assert.equal(dest('/badge'), '/api/site?page=badge');
+  assert.equal(dest('/badge/eth/0x6982508145454ce325ddbe47a25d4ec3d2311933.svg'), '/api/site?page=badge-svg&chain=eth&address=0x6982508145454ce325ddbe47a25d4ec3d2311933');
   assert.equal(dest('/hall'), '/api/site?page=hall');
   assert.equal(dest('/shame'), '/api/site?page=shame');
   assert.equal(dest('/check/eth/0x6982508145454ce325ddbe47a25d4ec3d2311933'), '/api/site?page=ape&chain=eth&address=0x6982508145454ce325ddbe47a25d4ec3d2311933');
@@ -86,6 +90,7 @@ test('public urls rewrite onto the four functions', () => {
   assert.equal(dest('/rq/s/event'), 'https://www.ciphersignal.xyz/_vercel/insights/event');
   assert.equal(dest('/og/check/sol/J1D3X8znX4AzUPMHVWyBLNHqBBqWDPN5jX4KwK3Qpump.png'), '/api/scan?mode=og&kind=ape&chain=sol&address=J1D3X8znX4AzUPMHVWyBLNHqBBqWDPN5jX4KwK3Qpump');
   assert.equal(dest('/og/flips.png'), '/api/scan?mode=og&kind=flips');
+  assert.equal(dest('/og/today.png'), '/api/scan?mode=og&kind=today');
   assert.equal(dest('/sitemap-coins.xml'), '/api/site?page=sitemap');
   assert.equal(dest('/sitemap-receipts.xml'), '/api/site?page=sitemap-receipts');
   assert.equal(dest('/api/coingecko/search/trending').startsWith('/api/coingecko?path='), true);

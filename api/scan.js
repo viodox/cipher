@@ -3,7 +3,8 @@
 const { scanToken } = require('../lib/security');
 const { renderScanPage, renderScanError } = require('../lib/pages');
 const { getRadar } = require('../lib/radar');
-const { renderCard, renderMoversCard, renderCoinCard, renderApeCard, renderSmartMoneyCard, renderFortuneCard, renderFlipsCard } = require('../lib/og');
+const { renderCard, renderMoversCard, renderCoinCard, renderApeCard, renderSmartMoneyCard, renderFortuneCard, renderFlipsCard, renderTodayCard } = require('../lib/og');
+const { loadGradeOfDay } = require('../lib/today');
 const { listFlips } = require('../lib/flips');
 const { loadSmartMoney } = require('../lib/smart-money');
 const { loadFortune, fortuneCardModel, fortuneOgCacheControl } = require('../lib/fortune');
@@ -85,6 +86,18 @@ async function dispatch(req, res) {
       const png = renderFlipsCard(rows);
       res.setHeader('Content-Type', 'image/png');
       res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
+      res.status(200).send(png);
+      return;
+    }
+    if (kind === 'today') {
+      let model = { pick: null, date: '', empty: true };
+      try { model = await loadGradeOfDay(); }
+      catch (err) { model = { pick: null, date: '', empty: true }; }
+      const png = renderTodayCard(model);
+      res.setHeader('Content-Type', 'image/png');
+      res.setHeader('Cache-Control', model && model.pick
+        ? 'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400'
+        : 'public, max-age=60, s-maxage=60');
       res.status(200).send(png);
       return;
     }

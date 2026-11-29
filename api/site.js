@@ -14,6 +14,9 @@ const { loadFortuneBounded, renderFortunePage, cookieReveals } = require('../lib
 const { loadGradedBoard } = require('../lib/board');
 const { renderComparePage } = require('../lib/compare');
 const { renderFlipsPage } = require('../lib/flips');
+const { renderTodayPage } = require('../lib/today');
+const { renderBadge, renderBadgePage } = require('../lib/badge');
+const { renderToolsPage } = require('../lib/tools');
 const { renderDigestPage } = require('../lib/digest');
 const { emailConfigured, storageMode } = require('../lib/alerts-ready');
 const { decide, sendDenied, runWithTraffic } = require('../lib/traffic');
@@ -87,6 +90,34 @@ async function dispatch(req, res) {
   if (page === 'flips') {
     const result = await renderFlipsPage(req.query || {});
     sendHtml(res, result.status, result.html, result.cacheControl);
+    return;
+  }
+
+  if (page === 'today') {
+    const result = await renderTodayPage();
+    sendHtml(res, result.status, result.html, result.cacheControl);
+    return;
+  }
+
+  if (page === 'tools') {
+    const result = renderToolsPage();
+    sendHtml(res, result.status, result.html, result.cacheControl);
+    return;
+  }
+
+  if (page === 'badge') {
+    const result = renderBadgePage();
+    sendHtml(res, result.status, result.html, result.cacheControl);
+    return;
+  }
+
+  if (page === 'badge-svg') {
+    const result = await renderBadge(req.query && req.query.chain, req.query && req.query.address);
+    res.setHeader('Content-Type', 'image/svg+xml; charset=utf-8');
+    res.setHeader('Cache-Control', result.cacheControl);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Robots-Tag', 'noindex');
+    res.status(result.status || 200).send(result.svg);
     return;
   }
 
