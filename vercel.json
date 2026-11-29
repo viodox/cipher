@@ -24,6 +24,10 @@
     { "source": "/alerts", "destination": "/api/site?page=alerts" },
     { "source": "/check", "destination": "/api/site?page=check" },
     { "source": "/flips", "destination": "/api/site?page=flips" },
+    { "source": "/today", "destination": "/api/site?page=today" },
+    { "source": "/tools", "destination": "/api/site?page=tools" },
+    { "source": "/badge/:chain/:address.svg", "destination": "/api/site?page=badge-svg&chain=:chain&address=:address" },
+    { "source": "/badge", "destination": "/api/site?page=badge" },
     { "source": "/hall", "destination": "/api/site?page=hall" },
     { "source": "/shame", "destination": "/api/site?page=shame" },
     { "source": "/check/:chain/:address", "destination": "/api/site?page=ape&chain=:chain&address=:address" },
@@ -43,6 +47,7 @@
     { "source": "/og/coin/:id.png", "destination": "/api/scan?mode=og&kind=coin&id=:id" },
     { "source": "/og/check/:chain/:address.png", "destination": "/api/scan?mode=og&kind=ape&chain=:chain&address=:address" },
     { "source": "/og/flips.png", "destination": "/api/scan?mode=og&kind=flips" },
+    { "source": "/og/today.png", "destination": "/api/scan?mode=og&kind=today" },
     { "source": "/api/alerts/run", "destination": "/api/alerts?action=run" },
     { "source": "/api/alerts/unsubscribe", "destination": "/api/alerts?action=unsubscribe" },
     { "source": "/api/coingecko/:path+", "destination": "/api/coingecko" }
