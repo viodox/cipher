@@ -252,7 +252,6 @@ describe('telegram grade bot', { concurrency: 1 }, () => {
   });
 
   test('a private 0x asks for the chain, and the button returns the cached receipt', async () => {
-    await cacheReport(report(PEPE, 100));
     const asked = await post(dm(PEPE));
     assert.equal(asked.statusCode, 200);
     assert.match(calls[0].payload.text, /Which chain/);
@@ -262,6 +261,7 @@ describe('telegram grade bot', { concurrency: 1 }, () => {
 
     calls.length = 0;
     fetches.length = 0;
+    await cacheReport(report(PEPE, 100));
     const picked = await post({
       callback_query: {
         id: 'cb1',
@@ -319,11 +319,10 @@ describe('telegram grade bot', { concurrency: 1 }, () => {
     const other = '0x' + 'ab'.repeat(20);
     await cacheReport(report(other, 90, 'owner'));
     await post(dm('/grade ' + PEPE + ' ' + other));
-    const prompt = calls.find((row) => row.method === 'sendMessage');
-    assert.match(prompt.payload.text, /first contract/i);
-    const buttons = JSON.stringify(prompt.payload.reply_markup);
-    assert.match(buttons, new RegExp(PEPE));
-    assert.equal(buttons.includes(other), false);
+    const photo = calls.find((row) => row.method === 'sendPhoto');
+    assert.match(photo.payload.caption, /first contract/i);
+    assert.match(photo.payload.photo, new RegExp('/og/check/eth/' + PEPE));
+    assert.equal(photo.payload.photo.includes(other), false);
   });
 
   test('/today reads the grade cache and does not fetch', async () => {
@@ -564,6 +563,27 @@ describe('telegram grade bot', { concurrency: 1 }, () => {
     assert.equal(ambiguous.statusCode, 200);
     assert.match(calls[0].payload.text, /Which chain/);
     assert.equal(calls.some((row) => row.method === 'sendPhoto'), false);
+  });
+
+  test('an existing receipt picks the chain when DexScreener, Gecko, and GoPlus are empty', async () => {
+    const addr = '0xede6a93741f2466decfd709158e235fbfaf001a1';
+    await cacheReport(Object.assign(report(addr, 80, 'owner'), { symbol: 'LUCIA', name: 'Lucia' }));
+    global.fetch = async (url) => {
+      const href = String(url);
+      fetches.push(href);
+      const json = (status, payload) => ({ ok: status >= 200 && status < 300, status, text: async () => JSON.stringify(payload) });
+      if (href.includes('dexscreener.com')) return json(200, { pairs: [] });
+      if (href.includes('geckoterminal.com')) return json(404, {});
+      if (href.includes('gopluslabs.io')) return json(200, { code: 1, result: {} });
+      return json(404, {});
+    };
+    const res = await post(dm('/grade ' + addr));
+    assert.equal(res.statusCode, 200);
+    assert.equal(calls.some((row) => /Which chain/.test(row.payload.text || '')), false);
+    const photo = calls.find((row) => row.method === 'sendPhoto');
+    assert.match(photo.payload.photo, new RegExp('/og/check/eth/' + addr));
+    assert.match(photo.payload.caption, /Ethereum/);
+    assert.match(photo.payload.caption, /Not financial advice/);
   });
 
   test('a failed card falls back to the text receipt, and Grade another asks for a paste', async () => {
