@@ -32,7 +32,7 @@ test('a clean blue chip stays at A+', () => {
   assert.equal(isBuyGrade(grade.letter), true);
 });
 
-test('missing fields stay unknown and are not deducted', () => {
+test('missing fields stay unknown and cannot be a perfect grade', () => {
   const grade = gradeFacts({
     honeypot: false,
     mintable: null,
@@ -45,11 +45,32 @@ test('missing fields stay unknown and are not deducted', () => {
     ageHours: null,
     change24h: null,
   }, 'seed');
-  assert.equal(grade.score, 100);
-  assert.equal(grade.letter, 'A+');
   const unknown = grade.checks.filter((row) => row.status === 'unknown');
   assert.equal(unknown.length, 8);
   unknown.forEach((row) => assert.ok(row.detail));
+  assert.equal(grade.unknown, 8);
+  assert.equal(grade.score, 69);
+  assert.equal(grade.letter, 'D+');
+  assert.equal(grade.unverified, 'Unverified: 8 checks unknown');
+  assert.notEqual(grade.letter, 'A+');
+});
+
+test('one unknown check caps the grade at A- and three cap it at B', () => {
+  const one = gradeFacts(Object.assign({}, clean, { ownerRenounced: null }), 'one');
+  assert.equal(one.unknown, 1);
+  assert.equal(one.score, 92);
+  assert.equal(one.letter, 'A-');
+  assert.equal(one.unverified, 'Unverified: 1 check unknown');
+  const three = gradeFacts(Object.assign({}, clean, {
+    ownerRenounced: null,
+    buyTax: null,
+    sellTax: null,
+    lpLockedOrBurned: null,
+  }), 'three');
+  assert.equal(three.unknown, 3);
+  assert.equal(three.score, 86);
+  assert.equal(three.letter, 'B');
+  assert.equal(three.unverified, 'Unverified: 3 checks unknown');
 });
 
 test('tax, thin liquidity, and a dump move the letter', () => {

@@ -118,6 +118,16 @@ function symbolFromText(value) {
   return '';
 }
 
+// "sENA" must stay sENA when a feed's ticker field is the un-prefixed ENA.
+// A one-character prefix on the name (s + symbol) is the ticker, not a label
+// to collapse.
+function distinctTicker(symbol, name) {
+  const sym = cleanSymbol(symbol);
+  const head = cleanSymbol(String(name || '').trim().split(/[\s/]+/)[0]);
+  if (sym && head && head.length === sym.length + 1 && head.slice(1).toUpperCase() === sym.toUpperCase()) return head;
+  return sym;
+}
+
 function normalizeGtPool(pool, included, feed) {
   if (!pool || pool.type !== 'pool' || !pool.attributes) return null;
   const rel = pool.relationships || {};
@@ -129,7 +139,9 @@ function normalizeGtPool(pool, included, feed) {
   const attrs = (token && token.attributes) || {};
   const address = attrs.address || (baseRef ? String(baseRef.id).split('_').slice(1).join('_') : '');
   const poolName = String(pool.attributes.name || '');
-  const symbol = attrs.symbol || symbolFromText(poolName.split('/')[0]);
+  const rawSymbol = attrs.symbol || symbolFromText(poolName.split('/')[0]);
+  const rawName = attrs.name || poolName.split('/')[0];
+  const symbol = distinctTicker(rawSymbol, rawName) || cleanSymbol(rawSymbol);
   if (QUOTES[cleanSymbol(symbol).toUpperCase()]) return null;
   return rowShell({
     source: 'geckoterminal',
@@ -200,7 +212,7 @@ function normalizeDexList(payload, feed) {
 function applyDexPair(row, pair) {
   if (!row || !pair) return row;
   const base = pair.baseToken || {};
-  const symbol = cleanSymbol(base.symbol);
+  const symbol = distinctTicker(base.symbol, base.name) || cleanSymbol(base.symbol);
   const name = cleanName(base.name);
   if (symbol && !QUOTES[symbol.toUpperCase()]) row.symbol = symbol;
   if (name) row.name = name;
@@ -491,6 +503,7 @@ const api = {
   summarize,
   canonicalAddress,
   validAddress,
+  distinctTicker,
 };
 
 if (typeof module === 'object' && module.exports) module.exports = api;

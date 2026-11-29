@@ -4,6 +4,7 @@ const assert = require('assert');
 const { test } = require('node:test');
 const {
   normalizeGtPayload,
+  distinctTicker,
   normalizeDexList,
   applyDexPair,
   dedupeRows,
@@ -88,6 +89,21 @@ test('gecko terminal pools normalize without inventing a coingecko id', () => {
   assert.equal(listed[0].market_cap, 120000);
   assert.equal(listed[0].id.startsWith('dex-sol-'), true);
   assert.notEqual(listed[0].id, 'jean-phil');
+});
+
+test('sENA is not relabeled as ENA', () => {
+  assert.equal(distinctTicker('ENA', 'sENA'), 'sENA');
+  assert.equal(distinctTicker('sENA', 'Staked ENA'), 'sENA');
+  assert.equal(distinctTicker('ENA', 'ENA'), 'ENA');
+  const rows = normalizeGtPayload(gtPayload({
+    symbol: 'ENA',
+    name: 'sENA',
+    address: '0x8be3460a480c80728a8c4d7a5d5303c85ba7b3b9',
+    network: 'eth',
+  }), 'trending_pools');
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].symbol, 'sENA');
+  assert.notEqual(rows[0].symbol.toUpperCase(), 'ENA');
 });
 
 test('quote assets and unknown networks are dropped', () => {
