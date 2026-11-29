@@ -185,10 +185,62 @@ describe('coingecko quota guard', { concurrency: 1 }, () => {
     assert.equal(stale.ok, true);
     assert.equal(stale.stale, true);
     assert.equal(stale.json.id, 'vine');
-    assert.equal(calls.length, 2);
+    // Keyed 429, then the public endpoint, then the last good body.
+    assert.equal(calls.length, 3);
     const again = await proxyCoinGeckoJson('coins/vine', { localization: 'false' });
     assert.equal(again.json.id, 'vine');
-    assert.equal(calls.length, 2);
+    assert.equal(calls.length, 3);
+  });
+
+  test('a capped demo key refreshes a stale market list from the public endpoint', async () => {
+    let capped = false;
+    const { kv } = installFetch((href) => {
+      if (href.includes('x_cg_demo_api_key')) {
+        if (!capped) {
+          return jsonResponse(200, [{
+            id: 'vine',
+            symbol: 'vine',
+            current_price: 0.009071,
+            total_volume: 19777847,
+            market_cap: 9070545,
+            price_change_percentage_24h: 20.20598,
+            last_updated: '2026-11-26T00:00:00.000Z',
+          }]);
+        }
+        return jsonResponse(429, { error: 'API key usage exceeded' });
+      }
+      if (href.includes('/coins/markets')) {
+        return jsonResponse(200, [{
+          id: 'vine',
+          symbol: 'vine',
+          current_price: 0.00892,
+          total_volume: 3737286,
+          market_cap: 8935789,
+          price_change_percentage_24h: -1.3983,
+          last_updated: '2026-11-29T18:22:54.000Z',
+        }]);
+      }
+      return jsonResponse(200, {});
+    });
+    const params = {
+      vs_currency: 'usd',
+      category: 'meme-token',
+      order: 'volume_desc',
+      per_page: '250',
+      page: '1',
+      price_change_percentage: '24h',
+    };
+    const seeded = await proxyCoinGeckoJson('coins/markets', params);
+    assert.equal(seeded.json[0].total_volume, 19777847);
+    clearProxyCache();
+    ageShared(kv, 2 * 60 * 60 * 1000);
+    capped = true;
+    const fresh = await proxyCoinGeckoJson('coins/markets', params);
+    assert.equal(fresh.ok, true);
+    assert.equal(fresh.stale, false);
+    assert.equal(fresh.fallback, true);
+    assert.equal(fresh.json[0].total_volume, 3737286);
+    assert.notEqual(fresh.json[0].price_change_percentage_24h, 20.20598);
   });
 
   test('a confirmed 404 does not resurrect a stale coin', async () => {

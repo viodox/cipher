@@ -298,6 +298,9 @@ test('a fresh Ape Check records the receipt it already graded', async () => {
       }] };
       return { ok: true, status: 200, text: async () => JSON.stringify(body) };
     }
+    if (href.includes('geckoterminal.com')) {
+      return { ok: true, status: 200, text: async () => JSON.stringify({ data: [] }) };
+    }
     throw new Error('unexpected ' + href);
   };
   try {
@@ -316,6 +319,51 @@ test('a fresh Ape Check records the receipt it already graded', async () => {
     assert.equal(JSON.stringify(peekToken('eth', address)), stamped);
     assert.equal(hosts.some((href) => href.includes('coingecko')), false);
     assert.equal(hosts.filter((href) => href.includes('gopluslabs.io')).length, 1);
+  } finally {
+    global.fetch = real;
+    resetApeMemory();
+    resetFlipsMemory();
+  }
+});
+
+test('unknown checks are snapshotted at the capped letter, not A+', async () => {
+  memoryMode();
+  resetApeMemory();
+  const address = '8RR17XBRY8v9tA9vuuFwrFyFEK5Z5X55Yj7AfEjv7RzL';
+  const real = global.fetch;
+  global.fetch = async (url) => {
+    const href = String(url);
+    if (href.includes('coingecko')) throw new Error('coingecko');
+    const body = href.includes('gopluslabs.io')
+      ? { code: 1, result: { [address]: {
+        token_name: 'TheTrumpToken',
+        token_symbol: 'GREAT',
+        non_transferable: '0',
+        mintable: { status: '0' },
+        holders: [{ percent: '0.03' }, { percent: '0.02' }],
+      } } }
+      : href.includes('dexscreener.com')
+        ? { pairs: [{
+          chainId: 'solana',
+          baseToken: { address, symbol: 'GREAT', name: 'TheTrumpToken' },
+          priceUsd: '0.01',
+          priceChange: { h24: -0.08 },
+          liquidity: { usd: 50000 },
+          pairCreatedAt: Date.now() - 10 * 24 * 3600 * 1000,
+        }] }
+        : { data: [] };
+    return { ok: true, status: 200, text: async () => JSON.stringify(body) };
+  };
+  try {
+    const report = await checkToken('sol', address);
+    assert.equal(report.ok, true);
+    assert.notEqual(report.letter, 'A+');
+    assert.match(report.unverified, /Unverified:/);
+    const saved = peekToken('sol', address);
+    assert.equal(saved.latest.letter, report.letter);
+    assert.equal(saved.latest.score, report.score);
+    assert.ok(saved.latest.checks.some((row) => row.status === 'unknown'));
+    assert.equal((await listFlips()).length, 0);
   } finally {
     global.fetch = real;
     resetApeMemory();
