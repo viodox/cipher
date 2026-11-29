@@ -22,7 +22,7 @@ npm install
 npm run dev
 ```
 
-Opens `http://127.0.0.1:4173` with the same routes Vercel serves: `/ai-decrypt`, `/profile`, `/cipherpot`, `/on-chain-stocks`, `/rug-radar`, `/movers`, `/updates`, `/alerts`, `/check`, `/hall`, `/shame`, `/check/{chain}/{address}`, `/coin/{id}`, `/scan/{chain}/{address}`, `/og/scan/{chain}/{address}.png`, `/og/check/{chain}/{address}.png`, `/og/movers.png`, `/og/coin/{id}.png`, `/api/updates`, `/api/movers`, `/api/check`, `/api/ape-view`, `/api/alerts`, and `/api/coingecko/...`.
+Opens `http://127.0.0.1:4173` with the same routes Vercel serves: `/ai-decrypt`, `/profile`, `/cipherpot`, `/on-chain-stocks`, `/rug-radar`, `/movers`, `/updates`, `/alerts`, `/check`, `/flips`, `/hall`, `/shame`, `/check/{chain}/{address}`, `/coin/{id}`, `/scan/{chain}/{address}`, `/og/scan/{chain}/{address}.png`, `/og/check/{chain}/{address}.png`, `/og/flips.png`, `/og/movers.png`, `/og/coin/{id}.png`, `/api/updates`, `/api/movers`, `/api/check`, `/api/ape-view`, `/api/alerts`, and `/api/coingecko/...`.
 
 `/coin/{id}`, `/og/coin/{id}.png`, and `/og/movers.png` are rewrites in `vercel.json` (query parameters on a normal function file). Do not add a `[...path].js` catch-all for new routes.
 
@@ -114,6 +114,16 @@ ZREVRANGE ape:check:bot-ua:2026-11-03 0 19 WITHSCORES
 ```
 
 A browser navigation is not counted until the page script runs, so a cached HTML response still counts the person. Open-graph image fetches are not counted. Repeated API hits served from the Vercel cache do not reach the function, so the bot counter is uncached lookups.
+
+### Grade flips
+
+`/flips` reads these keys. A fresh Ape Check writes a snapshot only when the token is new to this list or the letter changed. The write uses the receipt already in memory. It does not call CoinGecko. The same letter is one `GET` and no write. Cache hits on a grade do not record again.
+
+| Key | Type | Meaning |
+| --- | --- | --- |
+| `flip:v1:{chain}:{address}` | string | First snapshot and latest snapshot. No expiry. Dropped when the token index trims it. |
+| `flip:v1:tokens` | sorted set | Score is the snapshot time. Capped at 200. Older token rows are deleted. |
+| `flip:v1:log` | list | Grade-change events, newest first. Capped at 80. |
 
 ### CoinGecko call budget
 

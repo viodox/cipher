@@ -1,6 +1,13 @@
 {
   "updates": [
     {
+      "id": "grade-flips",
+      "date": "2026-11-29",
+      "title": "Grade flips",
+      "summary": "A public board of tokens whose Ape Check letter later changed. Each row is the earlier receipt beside the later grade, plus liquidity and price since the first snapshot. Grades are snapshots of public data, not a prediction and not an audit.",
+      "href": "/flips"
+    },
+    {
       "id": "smart-money-sources",
       "date": "2026-11-13",
       "title": "Smart Money names a failed explorer",
