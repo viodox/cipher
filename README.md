@@ -125,6 +125,18 @@ A browser navigation is not counted until the page script runs, so a cached HTML
 | `flip:v1:tokens` | sorted set | Score is the snapshot time. Capped at 200. Older token rows are deleted. |
 | `flip:v1:log` | list | Grade-change events, newest first. Capped at 80. |
 
+### Grade letter watches
+
+Optional. The check-page form stays hidden unless `RESEND_API_KEY` and `ALERTS_FROM` are both set. On Vercel it also stays hidden unless Upstash is configured. A visitor enters an email on a grade page. CIPHER sends a confirmation with a signed link. Nothing is watched until that link is opened. A later letter change, recorded by the same path as `/flips`, enqueues one note and tries to send it in that request without failing the grade. Hobby cron is daily, so the existing `/api/alerts/run` job only drains a note that did not leave in the original request.
+
+Caps, so this stays inside the free Upstash and Resend tiers: 5 watches per email, 20 per contract, 100 stored rows, 40 grade-watch emails per day (confirmations count). Hourly try limits are hashed per network and per email. This is not a newsletter. There is no account. The scanner watchlist in the browser is unchanged.
+
+| Variable | Required for this feature | Purpose |
+| --- | --- | --- |
+| `RESEND_API_KEY` | Yes | Same Resend key as price alerts. If it is missing, the form is hidden and nothing is stored. |
+| `ALERTS_FROM` | Yes | From address. Sandbox: `CIPHER <onboarding@resend.dev>`. After the sending domain is verified: `CIPHER <alerts@ciphersignal.xyz>`. |
+| `KV_REST_API_URL` and `KV_REST_API_TOKEN` | Already required in production | Or `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`. Grade watches use the same database. |
+
 ### CoinGecko call budget
 
 Demo plan limits used here: **100 calls/minute** and **10,000 calls/month**. A 5-minute cache on five market pages would be `5 × 12 × 24 × 30 = 43,200` calls/month if the site is requested all month, which blows the cap. The cache is therefore longer:
