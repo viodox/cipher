@@ -26,6 +26,7 @@ const { renderFlipsPage, listFlips } = require('./lib/flips');
 const { renderTodayPage, loadGradeOfDay } = require('./lib/today');
 const { renderBadge, renderBadgePage } = require('./lib/badge');
 const { renderToolsPage } = require('./lib/tools');
+const { handleGradeApi, renderGradeEmbed, renderGradeDocs } = require('./lib/grade-api');
 const { renderDigestPage, createDigestSignup, digestInputFromRequest, unsubscribeDigest } = require('./lib/digest');
 const { handleWatchPost, handleWatchConfirm, handleWatchUnsubscribe } = require('./lib/grade-watch');
 const { emailConfigured, storageMode } = require('./lib/alerts-ready');
@@ -204,6 +205,55 @@ async function dispatch(req, res) {
       'Content-Type': 'text/html; charset=utf-8',
       'Cache-Control': result.cacheControl || 'no-store',
     });
+    return;
+  }
+
+  if (pathname === '/api/v1' || pathname === '/api/v1/') {
+    const result = renderGradeDocs();
+    send(res, result.status || 200, result.html, {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': result.cacheControl || 'no-store',
+    });
+    return;
+  }
+
+  const gradeMatch = pathname.match(/^\/api\/v1\/grade\/([a-zA-Z0-9]+)\/([^/]+)$/);
+  if (gradeMatch || (pathname === '/api/scan' && url.searchParams.get('mode') === 'grade-api')) {
+    const query = queryOf(url);
+    if (gradeMatch) {
+      query.chain = gradeMatch[1];
+      query.address = decodeURIComponent(gradeMatch[2]);
+    }
+    query.mode = 'grade-api';
+    const headers = {};
+    const adapted = {
+      statusCode: 200,
+      setHeader(name, value) { headers[name] = value; },
+      status(code) { this.statusCode = code; return this; },
+      json(body) {
+        send(res, this.statusCode || 200, JSON.stringify(body), Object.assign({
+          'Content-Type': 'application/json; charset=utf-8',
+        }, headers));
+      },
+      send(body) { send(res, this.statusCode || 200, body, headers); },
+      end() { send(res, this.statusCode || 204, '', headers); },
+    };
+    await handleGradeApi({ method: req.method, url: req.url, headers: req.headers, query }, adapted);
+    return;
+  }
+
+  const embedMatch = pathname.match(/^\/embed\/grade\/([a-zA-Z0-9]+)\/([^/]+)$/);
+  if (embedMatch) {
+    const result = await renderGradeEmbed({
+      method: req.method,
+      headers: req.headers,
+      query: { chain: embedMatch[1], address: decodeURIComponent(embedMatch[2]) },
+    });
+    if (result.deny) {
+      send(res, 403, 'Forbidden', { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
+      return;
+    }
+    send(res, result.status || 200, result.html, result.headers);
     return;
   }
 

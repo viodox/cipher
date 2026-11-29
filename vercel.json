@@ -28,6 +28,9 @@
     { "source": "/tools", "destination": "/api/site?page=tools" },
     { "source": "/badge/:chain/:address.svg", "destination": "/api/site?page=badge-svg&chain=:chain&address=:address" },
     { "source": "/badge", "destination": "/api/site?page=badge" },
+    { "source": "/embed/grade/:chain/:address", "destination": "/api/site?page=grade-embed&chain=:chain&address=:address" },
+    { "source": "/api/v1/grade/:chain/:address", "destination": "/api/scan?mode=grade-api&chain=:chain&address=:address" },
+    { "source": "/api/v1", "destination": "/api/site?page=grade-docs" },
     { "source": "/hall", "destination": "/api/site?page=hall" },
     { "source": "/shame", "destination": "/api/site?page=shame" },
     { "source": "/check/:chain/:address", "destination": "/api/site?page=ape&chain=:chain&address=:address" },
@@ -60,6 +63,6 @@
     "api/coingecko.js": { "maxDuration": 10 },
     "api/alerts.js": { "maxDuration": 10 },
     "api/site.js": { "includeFiles": "templates/home.html", "maxDuration": 10 },
-    "api/scan.js": { "includeFiles": "fonts/**", "maxDuration": 10 }
+    "api/scan.js": { "includeFiles": "fonts/**", "maxDuration": 30 }
   }
 }

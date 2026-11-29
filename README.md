@@ -61,7 +61,15 @@ Smart Money Watch (`/smart-money`) reads public explorers and caches the feed in
 
 `/compare?a=eth:0x…&b=sol:…` grades two contracts side by side. The homepage is served by `api/site.js` (`page=home`) so a cached CoinGecko page can be in the first HTML. The scanner no longer waits 1.5s between market pages; the edge cache on `/api/coingecko` absorbs those calls.
 
-Still four serverless functions: `api/alerts.js`, `api/coingecko.js`, `api/scan.js`, `api/site.js`.
+Still four serverless functions: `api/alerts.js`, `api/coingecko.js`, `api/scan.js`, `api/site.js`. `api/scan.js` may run for 30 seconds so a fresh Ape Check can finish. The other three stay at 10 seconds.
+
+### Grade API
+
+`GET /api/v1/grade/{chain}/{address}` reads a cached receipt and does not grade on a miss. `POST` the same path (or `GET` with `refresh=1`) can grade only from this site or with a secret. Docs are `/api/v1`. The iframe is `/embed/grade/{chain}/{address}` and is cache-only, like `/badge`.
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `GRADE_API_REFRESH_SECRET` | No | Header `x-grade-refresh-secret` for a refresh from the Telegram bot or another server. Without it, refresh is same-origin only. |
 
 ### Forced Coin of the Day
 
