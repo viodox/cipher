@@ -2,6 +2,7 @@
 
 const { handleAlertHttp, handleRun, handleUnsubscribe } = require('../lib/alerts');
 const { createDigestSignup, digestInputFromRequest, unsubscribeDigest } = require('../lib/digest');
+const { handleWatchPost, handleWatchConfirm, handleWatchUnsubscribe } = require('../lib/grade-watch');
 
 function actionOf(req) {
   const queryAction = req.query && req.query.action;
@@ -20,6 +21,19 @@ module.exports = async function handler(req, res) {
     res.status(result.status || 500).json(result.body);
     return;
   }
+  if (action === 'watch') {
+    const result = await handleWatchPost(req);
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(result.status || 200).json(result.body);
+    return;
+  }
+  if (action === 'watch-confirm') {
+    const result = await handleWatchConfirm(req.query && req.query.token);
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(result.status || 200).send(result.html);
+    return;
+  }
   if (action === 'digest-signup') {
     const input = await digestInputFromRequest(req);
     const result = await createDigestSignup(input);
@@ -31,6 +45,15 @@ module.exports = async function handler(req, res) {
     const result = await handleRun(req, { digestOnly: true, dry: req.query && String(req.query.dry) === '1' });
     res.setHeader('Cache-Control', 'no-store');
     res.status(result.status || 500).json(result.body);
+    return;
+  }
+  if (action === 'unsubscribe' && req.query && req.query.list === 'watch') {
+    const token = req.query && req.query.token;
+    const confirm = req.query && String(req.query.confirm) === '1';
+    const result = await handleWatchUnsubscribe(req, token, confirm);
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(result.status || 200).send(result.html);
     return;
   }
   if (action === 'digest-unsubscribe' || (action === 'unsubscribe' && req.query && req.query.list === 'digest')) {

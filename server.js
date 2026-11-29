@@ -27,6 +27,7 @@ const { renderTodayPage, loadGradeOfDay } = require('./lib/today');
 const { renderBadge, renderBadgePage } = require('./lib/badge');
 const { renderToolsPage } = require('./lib/tools');
 const { renderDigestPage, createDigestSignup, digestInputFromRequest, unsubscribeDigest } = require('./lib/digest');
+const { handleWatchPost, handleWatchConfirm, handleWatchUnsubscribe } = require('./lib/grade-watch');
 const { emailConfigured, storageMode } = require('./lib/alerts-ready');
 const { decide, sendDenied, runWithTraffic, kindFromPath } = require('./lib/traffic');
 
@@ -266,6 +267,17 @@ async function dispatch(req, res) {
     return;
   }
 
+  if (pathname === '/api/alerts/unsubscribe' && url.searchParams.get('list') === 'watch') {
+    const token = url.searchParams.get('token');
+    const confirm = url.searchParams.get('confirm') === '1';
+    const result = await handleWatchUnsubscribe(req, token, confirm);
+    send(res, result.status || 200, result.html, {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-store',
+    });
+    return;
+  }
+
   if (pathname === '/api/alerts/unsubscribe' && url.searchParams.get('list') === 'digest') {
     const token = url.searchParams.get('token');
     const confirm = url.searchParams.get('confirm') === '1' || String(req.method || '').toUpperCase() === 'POST';
@@ -287,6 +299,21 @@ async function dispatch(req, res) {
 
   if (pathname === '/api/alerts/unsubscribe') {
     const result = await handleUnsubscribe(req, url.searchParams.get('token'), url.searchParams.get('confirm') === '1');
+    send(res, result.status || 200, result.html, {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-store',
+    });
+    return;
+  }
+
+  if (pathname === '/api/alerts' && url.searchParams.get('action') === 'watch') {
+    const result = await handleWatchPost(req);
+    sendJson(res, result.status || 200, result.body, 'no-store');
+    return;
+  }
+
+  if (pathname === '/api/alerts' && url.searchParams.get('action') === 'watch-confirm') {
+    const result = await handleWatchConfirm(url.searchParams.get('token'));
     send(res, result.status || 200, result.html, {
       'Content-Type': 'text/html; charset=utf-8',
       'Cache-Control': 'no-store',
